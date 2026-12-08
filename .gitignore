@@ -7,3 +7,6 @@ lib/*.jar
 *.log
 .DS_Store
 Thumbs.db
+/bin/
+/.classpath
+/.project

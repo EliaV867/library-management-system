@@ -4,22 +4,20 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import com.library.util.DBUtil;
+import com.library.dao.UserDao;
+import com.library.entity.User;
 
 public class LoginFrame extends JFrame {
-    // 把输入框声明为成员变量，方便后面的点击事件获取里面的内容
+    // 输入框声明为成员变量
     private JTextField userText;
     private JPasswordField passText;
 
     public LoginFrame() {
         setTitle("图书管理系统 - 登录");
-        setSize(400, 300); // 窗口大小
+        setSize(400, 300);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null); // 居中显示
-        setLayout(null); // 使用绝对布局
+        setLocationRelativeTo(null);
+        setLayout(null);
 
         // 标题标签
         JLabel titleLabel = new JLabel("欢迎使用图书管理系统");
@@ -53,12 +51,12 @@ public class LoginFrame extends JFrame {
         exitButton.setBounds(210, 180, 80, 30);
         add(exitButton);
 
-        // ================= 新增的点击事件逻辑 =================
+        // ================= 点击事件逻辑 =================
 
-        // 点击退出按钮，关闭程序
+        // 退出
         exitButton.addActionListener(e -> System.exit(0));
 
-        // 点击登录按钮，去数据库验证
+        // 登录
         loginButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -71,32 +69,22 @@ public class LoginFrame extends JFrame {
                     return;
                 }
 
-                // 2. 连接数据库验证
-                try (Connection conn = DBUtil.getConnection()) {
-                    String sql = "SELECT role FROM user WHERE username = ? AND password = ?";
-                    PreparedStatement ps = conn.prepareStatement(sql);
-                    ps.setString(1, username);
-                    ps.setString(2, password);
-                    ResultSet rs = ps.executeQuery();
+                // 2. 调用 UserDao 去数据库查询
+                UserDao userDao = new UserDao();
+                User loggedInUser = userDao.login(username, password);
 
-                    if (rs.next()) {
-                        // 查到数据，说明登录成功
-                        String role = rs.getString("role");
-                        JOptionPane.showMessageDialog(LoginFrame.this, "登录成功！您的角色是：" + role);
-                        
-                        // 关闭当前登录窗口
-                        LoginFrame.this.dispose(); 
-                        
-                        // 打开主界面
-                        new MainFrame(role).setVisible(true);
-                        
-                    } else {
-                        // 没查到，说明账号密码错
-                        JOptionPane.showMessageDialog(LoginFrame.this, "账号或密码错误！", "错误", JOptionPane.ERROR_MESSAGE);
-                    }
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                    JOptionPane.showMessageDialog(LoginFrame.this, "数据库连接异常！请检查控制台。", "错误", JOptionPane.ERROR_MESSAGE);
+                // 3. 判断结果
+                if (loggedInUser != null) {
+                    // 查到用户，登录成功
+                    JOptionPane.showMessageDialog(LoginFrame.this, "登录成功！角色：" + loggedInUser.getRole());
+                    LoginFrame.this.dispose(); // 关闭登录窗口
+                    
+                    // 跳转到主界面，并把角色和用户名传过去
+                    new MainFrame(loggedInUser.getRole(), loggedInUser.getUsername()).setVisible(true);
+                    
+                } else {
+                    // 没查到用户，登录失败
+                    JOptionPane.showMessageDialog(LoginFrame.this, "账号或密码错误！", "错误", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

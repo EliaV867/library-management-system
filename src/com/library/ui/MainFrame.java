@@ -4,90 +4,84 @@ import javax.swing.*;
 import java.awt.*;
 
 public class MainFrame extends JFrame {
-    
-    // 接收登录传过来的角色
     private String role;
+    private String username;
+    
+    // 卡片布局的核心面板
+    private JPanel centerPanel;
+    private CardLayout cardLayout;
 
-    // 构造方法：接收角色参数
-    public MainFrame(String role) {
+    public MainFrame(String role, String username) {
         this.role = role;
+        this.username = username;
         
-        setTitle("图书管理系统 - 主界面 (" + (role.equals("admin") ? "管理员" : "读者") + ")");
-        setSize(800, 600);
+        setTitle("图书管理系统 (" + (role.equals("admin") ? "管理员" : "读者") + ") - " + username);
+        setSize(850, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        
-        // 创建菜单栏
-        JMenuBar menuBar = new JMenuBar();
 
-        // ================= 1. 系统菜单（所有人都有） =================
+        // 1. 初始化卡片布局的中间面板
+        cardLayout = new CardLayout();
+        centerPanel = new JPanel(cardLayout);
+        
+        // --- 添加各种“卡片”（这里先用纯色 JPanel 占位，等组员写好界面后，替换成他们的类）---
+        JPanel welcomePanel = createColorPanel("欢迎使用系统！请点击上方菜单", Color.WHITE);
+        centerPanel.add(welcomePanel, "welcome");
+        
+        // 管理员和读者的功能占位卡片
+        centerPanel.add(createColorPanel("【此处将显示图书管理界面】", Color.LIGHT_GRAY), "book_manage");
+        centerPanel.add(createColorPanel("【此处将显示读者管理界面】", Color.LIGHT_GRAY), "reader_manage");
+        centerPanel.add(createColorPanel("【此处将显示借阅管理界面】", Color.LIGHT_GRAY), "borrow_manage");
+        centerPanel.add(createColorPanel("【此处将显示统计报表界面】", Color.LIGHT_GRAY), "report");
+        
+        centerPanel.add(createColorPanel("【此处将显示图书查询界面】", Color.CYAN), "search");
+        centerPanel.add(createColorPanel("【此处将显示我的借阅界面】", Color.CYAN), "my_borrow");
+
+        add(centerPanel, BorderLayout.CENTER);
+
+        // 2. 构建菜单栏
+        JMenuBar menuBar = new JMenuBar();
+        
+        // 系统菜单
         JMenu systemMenu = new JMenu("系统");
+        JMenuItem changePwdItem = new JMenuItem("修改密码");
         JMenuItem logoutItem = new JMenuItem("注销登录");
-        JMenuItem exitItem = new JMenuItem("退出系统");
+        systemMenu.add(changePwdItem);
         systemMenu.add(logoutItem);
-        systemMenu.add(exitItem);
         menuBar.add(systemMenu);
 
-        // ================= 2. 权限区分菜单 =================
+        // 根据角色添加不同菜单，并绑定卡片切换事件
         if ("admin".equals(role)) {
-            // ---------------- 管理员专属菜单 ----------------
-            
-            // 图书管理
             JMenu bookMenu = new JMenu("图书管理");
-            bookMenu.add(new JMenuItem("添加图书"));
-            bookMenu.add(new JMenuItem("图书列表"));
-            bookMenu.add(new JMenuItem("分类管理"));
+            JMenuItem bookItem = new JMenuItem("图书列表");
+            bookItem.addActionListener(e -> cardLayout.show(centerPanel, "book_manage"));
+            bookMenu.add(bookItem);
             menuBar.add(bookMenu);
-
-            // 读者管理
-            JMenu readerMenu = new JMenu("读者管理");
-            readerMenu.add(new JMenuItem("添加读者"));
-            readerMenu.add(new JMenuItem("读者列表"));
-            menuBar.add(readerMenu);
             
-            // 借阅管理
-            JMenu borrowMenu = new JMenu("借阅管理");
-            borrowMenu.add(new JMenuItem("借书登记"));
-            borrowMenu.add(new JMenuItem("还书登记"));
-            menuBar.add(borrowMenu);
-            
-            // 统计报表
-            JMenu reportMenu = new JMenu("统计报表");
-            reportMenu.add(new JMenuItem("借阅排行榜"));
-            menuBar.add(reportMenu);
-
+            // 依葫芦画瓢...
         } else {
-            // ---------------- 普通读者专属菜单 ----------------
-            
-            // 图书查询
             JMenu searchMenu = new JMenu("图书查询");
-            searchMenu.add(new JMenuItem("查询图书"));
+            JMenuItem searchItem = new JMenuItem("去查询");
+            searchItem.addActionListener(e -> cardLayout.show(centerPanel, "search"));
+            searchMenu.add(searchItem);
             menuBar.add(searchMenu);
-
-            // 我的借阅
-            JMenu myBorrowMenu = new JMenu("我的借阅");
-            myBorrowMenu.add(new JMenuItem("当前借阅"));
-            myBorrowMenu.add(new JMenuItem("历史记录"));
-            myBorrowMenu.add(new JMenuItem("我的预约"));
-            menuBar.add(myBorrowMenu);
         }
 
-        // 把菜单栏加到窗口上
         setJMenuBar(menuBar);
 
-        // 中间的欢迎文本
-        JLabel welcomeLabel = new JLabel("欢迎您，" + role + "！请点击上方菜单开始操作。", JLabel.CENTER);
-        welcomeLabel.setFont(new Font("微软雅黑", Font.BOLD, 24));
-        add(welcomeLabel);
-
-        // ================= 3. 按钮事件 =================
-        // 注销登录
+        // 3. 绑定系统按钮事件
+        changePwdItem.addActionListener(e -> new PasswordFrame(this.username).setVisible(true));
         logoutItem.addActionListener(e -> {
-            this.dispose(); // 关闭主界面
-            new LoginFrame().setVisible(true); // 重新打开登录界面
+            this.dispose();
+            new LoginFrame().setVisible(true); // 假设你的 LoginFrame 还有个无参构造
         });
+    }
 
-        // 退出系统
-        exitItem.addActionListener(e -> System.exit(0));
+    // 辅助方法：快速创建一个带文字和背景色的面板用于占位
+    private JPanel createColorPanel(String text, Color bgColor) {
+        JPanel panel = new JPanel();
+        panel.setBackground(bgColor);
+        panel.add(new JLabel(text));
+        return panel;
     }
 }

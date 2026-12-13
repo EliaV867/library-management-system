@@ -30,3 +30,31 @@ INSERT INTO user (username, password, role) VALUES ('reader1', '123456', 'reader
 INSERT INTO book (isbn, title, author, publisher, stock, total) VALUES 
 ('9787111111111', 'Java编程思想', 'Bruce Eckel', '机械工业出版社', 5, 5),
 ('9787020000001', '红楼梦', '曹雪芹', '人民文学出版社', 3, 3);
+
+CREATE TABLE IF NOT EXISTS category (
+  category_id INT PRIMARY KEY AUTO_INCREMENT,
+  name        VARCHAR(50) NOT NULL UNIQUE COMMENT '分类名称，如：文学、计算机',
+  description VARCHAR(200) COMMENT '分类说明，可为空'
+);
+
+INSERT IGNORE INTO category (name, description) VALUES
+('文学',   '小说、散文、诗歌等'),
+('计算机', '编程、算法、数据库、网络等'),
+('历史',   '中外历史、人物传记'),
+('科学',   '自然科学、科普读物'),
+('教育',   '教材、教辅、考试用书');
+
+SET @fk_exists := (
+  SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+  WHERE CONSTRAINT_SCHEMA = 'library_db'
+    AND TABLE_NAME = 'book'
+    AND CONSTRAINT_NAME = 'fk_book_category'
+);
+SET @ddl := IF(@fk_exists = 0,
+  'ALTER TABLE book ADD CONSTRAINT fk_book_category FOREIGN KEY (category_id) REFERENCES category(category_id) ON DELETE SET NULL ON UPDATE CASCADE',
+  'SELECT ''外键已存在，跳过'' AS msg');
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SELECT category_id, name, description FROM category;

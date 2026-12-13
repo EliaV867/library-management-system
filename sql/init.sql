@@ -1,3 +1,4 @@
+USE library_db;
 -- 1. 建库
 CREATE DATABASE IF NOT EXISTS library_db DEFAULT CHARSET utf8mb4;
 USE library_db;

@@ -8,7 +8,7 @@ public class DBUtil {
     // 注意这一行，最后面已经帮你加上了 allowPublicKeyRetrieval=true
     private static final String URL = "jdbc:mysql://localhost:3306/library_db?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true";
     private static final String USER = "root";        // 你的 MySQL 用户名
-    private static final String PASSWORD = "066129Liu2";  // ⚠️ 这里必须是你自己电脑上 MySQL 的密码！
+    private static final String PASSWORD = "123456";  // ⚠️ 这里必须是你自己电脑上 MySQL 的密码！
 
     public static Connection getConnection() {
         Connection conn = null;

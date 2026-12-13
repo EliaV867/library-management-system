@@ -1,48 +1,47 @@
 package com.library.ui;
 
+import com.library.dao.ReaderDao;
+import com.library.entity.Reader;
+
 import javax.swing.*;
 import java.awt.*;
 
 public class MainFrame extends JFrame {
-    private String role;
-    private String username;
-    
-    // 卡片布局的核心面板
-    private JPanel centerPanel;
-    private CardLayout cardLayout;
+    private final String role;
+    private final String username;
+
+    private final JPanel centerPanel;
+    private final CardLayout cardLayout;
+
+    private ReaderManagePanel readerManagePanel;
+    private BorrowManagePanel borrowManagePanel;
+    private MyBorrowPanel myBorrowPanel;
 
     public MainFrame(String role, String username) {
         this.role = role;
         this.username = username;
-        
-        setTitle("图书管理系统 (" + (role.equals("admin") ? "管理员" : "读者") + ") - " + username);
-        setSize(850, 600);
+
+        setTitle("图书管理系统 (" + ("admin".equals(role) ? "管理员" : "读者") + ") - " + username);
+        setSize(1000, 640);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        // 1. 初始化卡片布局的中间面板
         cardLayout = new CardLayout();
         centerPanel = new JPanel(cardLayout);
-        
-        // --- 添加各种“卡片”（这里先用纯色 JPanel 占位，等组员写好界面后，替换成他们的类）---
-        JPanel welcomePanel = createColorPanel("欢迎使用系统！请点击上方菜单", Color.WHITE);
-        centerPanel.add(welcomePanel, "welcome");
-        
-        // 管理员和读者的功能占位卡片
+
+        // 欢迎页
+        centerPanel.add(createColorPanel("欢迎使用系统！请从上方菜单进入功能", Color.WHITE), "welcome");
+
+        // 其他成员负责的模块，先用占位面板
         centerPanel.add(createColorPanel("【此处将显示图书管理界面】", Color.LIGHT_GRAY), "book_manage");
-        centerPanel.add(createColorPanel("【此处将显示读者管理界面】", Color.LIGHT_GRAY), "reader_manage");
-        centerPanel.add(createColorPanel("【此处将显示借阅管理界面】", Color.LIGHT_GRAY), "borrow_manage");
         centerPanel.add(createColorPanel("【此处将显示统计报表界面】", Color.LIGHT_GRAY), "report");
-        
-        centerPanel.add(createColorPanel("【此处将显示图书查询界面】", Color.CYAN), "search");
-        centerPanel.add(createColorPanel("【此处将显示我的借阅界面】", Color.CYAN), "my_borrow");
+        centerPanel.add(createColorPanel("【此处将显示图书查询与预约界面】", Color.LIGHT_GRAY), "search");
 
         add(centerPanel, BorderLayout.CENTER);
 
-        // 2. 构建菜单栏
+        // 菜单栏
         JMenuBar menuBar = new JMenuBar();
-        
-        // 系统菜单
+
         JMenu systemMenu = new JMenu("系统");
         JMenuItem changePwdItem = new JMenuItem("修改密码");
         JMenuItem logoutItem = new JMenuItem("注销登录");
@@ -50,34 +49,75 @@ public class MainFrame extends JFrame {
         systemMenu.add(logoutItem);
         menuBar.add(systemMenu);
 
-        // 根据角色添加不同菜单，并绑定卡片切换事件
         if ("admin".equals(role)) {
             JMenu bookMenu = new JMenu("图书管理");
             JMenuItem bookItem = new JMenuItem("图书列表");
             bookItem.addActionListener(e -> cardLayout.show(centerPanel, "book_manage"));
             bookMenu.add(bookItem);
             menuBar.add(bookMenu);
-            
-            // 依葫芦画瓢...
+
+            JMenu readerMenu = new JMenu("读者管理");
+            JMenuItem readerItem = new JMenuItem("读者信息管理");
+            readerItem.addActionListener(e -> {
+                if (readerManagePanel == null) {
+                    readerManagePanel = new ReaderManagePanel();
+                    centerPanel.add(readerManagePanel, "reader_manage");
+                }
+                cardLayout.show(centerPanel, "reader_manage");
+            });
+            readerMenu.add(readerItem);
+            menuBar.add(readerMenu);
+
+            JMenu borrowMenu = new JMenu("借阅管理");
+            JMenuItem borrowItem = new JMenuItem("借阅登记 / 查询");
+            borrowItem.addActionListener(e -> {
+                if (borrowManagePanel == null) {
+                    borrowManagePanel = new BorrowManagePanel();
+                    centerPanel.add(borrowManagePanel, "borrow_manage");
+                }
+                borrowManagePanel.loadRecords();
+                cardLayout.show(centerPanel, "borrow_manage");
+            });
+            borrowMenu.add(borrowItem);
+            menuBar.add(borrowMenu);
+
+            JMenu reportMenu = new JMenu("统计报表");
+            JMenuItem reportItem = new JMenuItem("借阅统计");
+            reportItem.addActionListener(e -> cardLayout.show(centerPanel, "report"));
+            reportMenu.add(reportItem);
+            menuBar.add(reportMenu);
         } else {
             JMenu searchMenu = new JMenu("图书查询");
             JMenuItem searchItem = new JMenuItem("去查询");
             searchItem.addActionListener(e -> cardLayout.show(centerPanel, "search"));
             searchMenu.add(searchItem);
             menuBar.add(searchMenu);
+
+            JMenu myMenu = new JMenu("我的借阅");
+            JMenuItem myItem = new JMenuItem("查看 / 续借");
+            myItem.addActionListener(e -> {
+                if (myBorrowPanel == null) {
+                    Reader self = new ReaderDao().getByReaderNo(username);
+                    String readerNo = self != null ? self.getReaderNo() : username;
+                    myBorrowPanel = new MyBorrowPanel(readerNo);
+                    centerPanel.add(myBorrowPanel, "my_borrow");
+                }
+                myBorrowPanel.loadRecords();
+                cardLayout.show(centerPanel, "my_borrow");
+            });
+            myMenu.add(myItem);
+            menuBar.add(myMenu);
         }
 
         setJMenuBar(menuBar);
 
-        // 3. 绑定系统按钮事件
         changePwdItem.addActionListener(e -> new PasswordFrame(this.username).setVisible(true));
         logoutItem.addActionListener(e -> {
             this.dispose();
-            new LoginFrame().setVisible(true); // 假设你的 LoginFrame 还有个无参构造
+            new LoginFrame().setVisible(true);
         });
     }
 
-    // 辅助方法：快速创建一个带文字和背景色的面板用于占位
     private JPanel createColorPanel(String text, Color bgColor) {
         JPanel panel = new JPanel();
         panel.setBackground(bgColor);

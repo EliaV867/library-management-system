@@ -22,10 +22,53 @@ CREATE TABLE IF NOT EXISTS book (
   total       INT DEFAULT 0
 );
 
--- 3. 插入测试数据
-INSERT INTO user (username, password, role) VALUES ('admin', '123456', 'admin');
-INSERT INTO user (username, password, role) VALUES ('reader1', '123456', 'reader');
+-- 3. 成员3：读者表（读者编号、借阅上限、状态）
+CREATE TABLE IF NOT EXISTS reader (
+  reader_id   INT PRIMARY KEY AUTO_INCREMENT,
+  reader_no   VARCHAR(20) NOT NULL UNIQUE COMMENT '读者编号，如 R2024001',
+  name        VARCHAR(50) NOT NULL,
+  gender      VARCHAR(10),
+  phone       VARCHAR(20),
+  max_borrow  INT NOT NULL DEFAULT 5 COMMENT '同时可借数量上限',
+  status      VARCHAR(10) NOT NULL DEFAULT 'normal' COMMENT 'normal 正常 / frozen 冻结',
+  created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_reader_name (name)
+);
 
-INSERT INTO book (isbn, title, author, publisher, stock, total) VALUES 
+-- 4. 成员3：借阅记录表（借书见事务、续借次数、归还日期、状态）
+CREATE TABLE IF NOT EXISTS borrow_record (
+  borrow_id     INT PRIMARY KEY AUTO_INCREMENT,
+  reader_id     INT NOT NULL,
+  book_id       INT NOT NULL,
+  borrow_date   DATE NOT NULL,
+  due_date      DATE NOT NULL,
+  return_date   DATE NULL,
+  renew_count   INT NOT NULL DEFAULT 0,
+  status        VARCHAR(10) NOT NULL DEFAULT 'borrowed' COMMENT 'borrowed 在借 / returned 已还 / overdue 逾期',
+  INDEX idx_br_reader (reader_id),
+  INDEX idx_br_book (book_id),
+  INDEX idx_br_status (status),
+  INDEX idx_br_borrow_date (borrow_date),
+  CONSTRAINT fk_br_reader FOREIGN KEY (reader_id) REFERENCES reader (reader_id),
+  CONSTRAINT fk_br_book FOREIGN KEY (book_id) REFERENCES book (book_id)
+);
+
+-- 5. 插入测试数据
+INSERT IGNORE INTO user (username, password, role) VALUES ('admin', '123456', 'admin');
+
+INSERT IGNORE INTO book (isbn, title, author, publisher, stock, total) VALUES
 ('9787111111111', 'Java编程思想', 'Bruce Eckel', '机械工业出版社', 5, 5),
-('9787020000001', '红楼梦', '曹雪芹', '人民文学出版社', 3, 3);
+('9787020000001', '红楼梦', '曹雪芹', '人民文学出版社', 3, 3),
+('9787115428028', 'MySQL必知必会', 'Ben Forta', '人民邮电出版社', 4, 4);
+
+-- 读者样例数据
+INSERT IGNORE INTO reader (reader_no, name, gender, phone, max_borrow, status) VALUES
+('R2024001', '张三', '男', '13800000001', 5, 'normal'),
+('R2024002', '李四', '女', '13800000002', 5, 'normal'),
+('R2024003', '王五', '男', '13800000003', 3, 'normal');
+
+-- 读者登录账号：用户名 = 读者编号，初始密码 123456，并通过 reader_id 关联读者
+INSERT IGNORE INTO user (username, password, role, reader_id)
+SELECT r.reader_no, '123456', 'reader', r.reader_id FROM reader r;
+
+-- 借阅记录不预置样例，避免库存与记录不一致；在界面里借一次书即可验证

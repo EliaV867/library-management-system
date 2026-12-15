@@ -28,22 +28,19 @@ public class MainFrame extends JFrame {
 
         cardLayout = new CardLayout();
         centerPanel = new JPanel(cardLayout);
-      feature-huangyutong
-        
-        // 基础卡片
-        centerPanel.add(createWelcomePanel(), "welcome"); 
 
-        // ⭐️ 成员2写的卡片：图书信息管理 + 分类管理
+        centerPanel.add(createWelcomePanel(), "welcome");
+
+        // 成员2：图书管理 + 分类管理
         BookManagePanel bookManagePanel = new BookManagePanel();
         CategoryManagePanel categoryManagePanel = new CategoryManagePanel(bookManagePanel::loadCategories);
         centerPanel.add(bookManagePanel, "book_manage");
         centerPanel.add(categoryManagePanel, "category_manage");
 
-        centerPanel.add(createPlaceholderPanel("【借阅管理界面 - 占位】"), "borrow_manage");
-      main
+        // 图书查询先占位；借阅管理和我的借阅按懒加载接入
         centerPanel.add(createPlaceholderPanel("【图书查询界面 - 占位】"), "search");
 
-        // 成员5：统计报表卡片
+        // 成员5：统计报表
         centerPanel.add(new OverduePanel(), "overdue");
         centerPanel.add(new Top10Panel(), "top10");
 

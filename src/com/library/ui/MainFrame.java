@@ -24,7 +24,13 @@ public class MainFrame extends JFrame {
         
         // 基础卡片
         centerPanel.add(createWelcomePanel(), "welcome"); 
-        centerPanel.add(createPlaceholderPanel("【图书管理界面 - 占位】"), "book_manage");
+
+        // ⭐️ 成员2写的卡片：图书信息管理 + 分类管理
+        BookManagePanel bookManagePanel = new BookManagePanel();
+        CategoryManagePanel categoryManagePanel = new CategoryManagePanel(bookManagePanel::loadCategories);
+        centerPanel.add(bookManagePanel, "book_manage");
+        centerPanel.add(categoryManagePanel, "category_manage");
+
         centerPanel.add(createPlaceholderPanel("【借阅管理界面 - 占位】"), "borrow_manage");
         centerPanel.add(createPlaceholderPanel("【图书查询界面 - 占位】"), "search");
         
@@ -52,6 +58,11 @@ public class MainFrame extends JFrame {
             JMenuItem bookItem = new JMenuItem("图书列表");
             bookItem.addActionListener(e -> cardLayout.show(centerPanel, "book_manage"));
             bookMenu.add(bookItem);
+
+            JMenuItem categoryItem = new JMenuItem("分类管理");
+            categoryItem.addActionListener(e -> cardLayout.show(centerPanel, "category_manage"));
+            bookMenu.add(categoryItem);
+
             menuBar.add(bookMenu);
 
             // ⭐️ 管理员专属的统计报表菜单

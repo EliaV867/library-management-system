@@ -29,17 +29,17 @@ public class MainFrame extends JFrame {
         cardLayout = new CardLayout();
         centerPanel = new JPanel(cardLayout);
 
-        // 欢迎页
-        centerPanel.add(createColorPanel("欢迎使用系统！请从上方菜单进入功能", Color.WHITE), "welcome");
+        // 基础卡片：其他成员负责的图书、查询模块先占位
+        centerPanel.add(createWelcomePanel(), "welcome");
+        centerPanel.add(createPlaceholderPanel("【图书管理界面 - 占位】"), "book_manage");
+        centerPanel.add(createPlaceholderPanel("【图书查询界面 - 占位】"), "search");
 
-        // 其他成员负责的模块，先用占位面板
-        centerPanel.add(createColorPanel("【此处将显示图书管理界面】", Color.LIGHT_GRAY), "book_manage");
-        centerPanel.add(createColorPanel("【此处将显示统计报表界面】", Color.LIGHT_GRAY), "report");
-        centerPanel.add(createColorPanel("【此处将显示图书查询与预约界面】", Color.LIGHT_GRAY), "search");
+        // 成员5：统计报表卡片
+        centerPanel.add(new OverduePanel(), "overdue");
+        centerPanel.add(new Top10Panel(), "top10");
 
         add(centerPanel, BorderLayout.CENTER);
 
-        // 菜单栏
         JMenuBar menuBar = new JMenuBar();
 
         JMenu systemMenu = new JMenu("系统");
@@ -82,9 +82,14 @@ public class MainFrame extends JFrame {
             menuBar.add(borrowMenu);
 
             JMenu reportMenu = new JMenu("统计报表");
-            JMenuItem reportItem = new JMenuItem("借阅统计");
-            reportItem.addActionListener(e -> cardLayout.show(centerPanel, "report"));
-            reportMenu.add(reportItem);
+            JMenuItem overdueItem = new JMenuItem("逾期未还名单");
+            overdueItem.addActionListener(e -> cardLayout.show(centerPanel, "overdue"));
+            reportMenu.add(overdueItem);
+
+            JMenuItem top10Item = new JMenuItem("借阅排行榜");
+            top10Item.addActionListener(e -> cardLayout.show(centerPanel, "top10"));
+            reportMenu.add(top10Item);
+
             menuBar.add(reportMenu);
         } else {
             JMenu searchMenu = new JMenu("图书查询");
@@ -118,9 +123,17 @@ public class MainFrame extends JFrame {
         });
     }
 
-    private JPanel createColorPanel(String text, Color bgColor) {
+    private JPanel createWelcomePanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        JLabel label = new JLabel("欢迎使用图书管理系统，请点击上方菜单开始操作。", JLabel.CENTER);
+        label.setFont(new Font("微软雅黑", Font.BOLD, 24));
+        panel.add(label, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createPlaceholderPanel(String text) {
         JPanel panel = new JPanel();
-        panel.setBackground(bgColor);
+        panel.setBackground(new Color(240, 248, 255));
         panel.add(new JLabel(text));
         return panel;
     }

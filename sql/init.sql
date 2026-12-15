@@ -90,7 +90,19 @@ CREATE TABLE IF NOT EXISTS borrow_record (
   CONSTRAINT fk_br_book FOREIGN KEY (book_id) REFERENCES book (book_id)
 );
 
--- 7. 读者样例数据与登录账号：用户名 = 读者编号，初始密码 123456
+-- 7. 兼容成员5统计面板：把借阅记录、读者、图书拼成视图字段 reader_name / book_name
+CREATE OR REPLACE VIEW borrow_records AS
+SELECT
+  r.name AS reader_name,
+  b.title AS book_name,
+  br.borrow_date,
+  br.due_date,
+  br.return_date
+FROM borrow_record br
+JOIN reader r ON br.reader_id = r.reader_id
+JOIN book b ON br.book_id = b.book_id;
+
+-- 8. 读者样例数据与登录账号：用户名 = 读者编号，初始密码 123456
 INSERT IGNORE INTO reader (reader_no, name, gender, phone, max_borrow, status) VALUES
 ('R2024001', '张三', '男', '13800000001', 5, 'normal'),
 ('R2024002', '李四', '女', '13800000002', 5, 'normal'),

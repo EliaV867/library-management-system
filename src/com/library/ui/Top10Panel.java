@@ -1,71 +1,104 @@
 package com.library.ui;
 
-import org.jfree.chart.ChartFactory;
-import org.jfree.chart.ChartPanel;
-import org.jfree.chart.JFreeChart;
-import org.jfree.chart.axis.CategoryLabelPositions;
-import org.jfree.chart.plot.CategoryPlot;
-import org.jfree.data.category.DefaultCategoryDataset;
-
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.border.*;
+import javax.swing.table.*;
 import java.awt.*;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.sql.*;
+import java.util.*;
+import java.util.List;
 
+import static com.library.ui.UIComponentFactory.*;
+
+/**
+ * 图书借阅排行榜 Top 10 热门书
+ */
 public class Top10Panel extends JPanel {
+
+    private final DefaultTableModel model;
+    private final JTable table;
+
     public Top10Panel() {
-        setLayout(new BorderLayout());
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(0, 12));
+        setOpaque(false);
 
-        JLabel title = new JLabel("📊 图书借阅排行榜 (Top 10)");
-        title.setFont(new Font("微软雅黑", Font.BOLD, 20));
-        title.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
-        add(title, BorderLayout.NORTH);
+        // 顶部说明 + 刷新按钮
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
 
-        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        splitPane.setResizeWeight(0.5);
+        JLabel label = new JLabel("📚 借阅次数 Top 10 图书");
+        label.setFont(FONT_SECTION);
+        label.setForeground(TEXT);
+        top.add(label, BorderLayout.WEST);
 
-        String[] columns = {"排名", "图书名称", "借阅次数"};
-        DefaultTableModel model = new DefaultTableModel(columns, 0);
-        JTable table = new JTable(model);
-        table.setRowHeight(30);
-        JScrollPane scrollPane = new JScrollPane(table);
-        splitPane.setTopComponent(scrollPane);
+        JButton refreshBtn = createButton("刷新数据");
+        refreshBtn.addActionListener(e -> loadData());
+        top.add(refreshBtn, BorderLayout.EAST);
 
-        DefaultCategoryDataset dataset = new DefaultCategoryDataset();
+        add(top, BorderLayout.NORTH);
 
-        String sql = "SELECT book_name, COUNT(*) as borrow_count FROM borrow_records " +
-                     "GROUP BY book_name ORDER BY borrow_count DESC LIMIT 10";
-        
+        // 表格
+        String[] cols = {"排名", "书名", "作者", "借阅次数"};
+        model = new DefaultTableModel(new Object[0][0], cols) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        table = new JTable(model);
+        styleTable(table);
+
+        JScrollPane sp = new JScrollPane(table);
+        sp.setBorder(BorderFactory.createEmptyBorder());
+        sp.getViewport().setBackground(CARD);
+
+        RoundedPanel wrap = new RoundedPanel(16, CARD);
+        wrap.setLayout(new BorderLayout());
+        wrap.setBorder(new EmptyBorder(8, 8, 8, 8));
+        wrap.add(sp, BorderLayout.CENTER);
+        add(wrap, BorderLayout.CENTER);
+
+        loadData();
+    }
+
+    private void styleTable(JTable table) {
+        table.setFont(FONT_BODY);
+        table.setForeground(TEXT);
+        table.setRowHeight(44);
+        table.setShowGrid(false);
+        table.setSelectionBackground(BLUE_BG);
+        table.setSelectionForeground(TEXT);
+        table.setFillsViewportHeight(true);
+
+        JTableHeader th = table.getTableHeader();
+        th.setFont(FONT_BOLD);
+        th.setForeground(SUB);
+        th.setBackground(CARD);
+        th.setBorder(new MatteBorder(0, 0, 1, 0, LINE));
+        th.setPreferredSize(new Dimension(0, 36));
+    }
+
+    private void loadData() {
+        model.setRowCount(0);
+        String sql =
+            "SELECT b.title, b.author, COUNT(r.record_id) AS cnt " +
+            "FROM borrow_record r JOIN book b ON r.book_id = b.book_id " +
+            "GROUP BY b.book_id, b.title, b.author " +
+            "ORDER BY cnt DESC LIMIT 10";
+
         try (Connection conn = com.library.util.DBUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-            
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             int rank = 1;
             while (rs.next()) {
-                String bookName = rs.getString("book_name");
-                int count = rs.getInt("borrow_count");
-                model.addRow(new Object[]{rank++, bookName, count});
-                dataset.addValue(count, "借阅量", bookName);
+                model.addRow(new Object[]{
+                    "No." + rank++,
+                    rs.getString("title"),
+                    rs.getString("author"),
+                    rs.getInt("cnt") + " 次"
+                });
             }
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "查询失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+        } catch (SQLException e) {
+            // 如果缺少 borrow_record 表，给出友好提示
+            model.addRow(new Object[]{"-", "暂无借阅统计数据（请确认 borrow_record 表）", "-", "-"});
         }
-
-        JFreeChart chart = ChartFactory.createBarChart(
-                "Top 10 热门图书", "图书名称", "借阅次数", dataset
-        );
-        chart.getTitle().setFont(new Font("微软雅黑", Font.BOLD, 16));
-        CategoryPlot plot = chart.getCategoryPlot();
-        plot.getDomainAxis().setLabelFont(new Font("微软雅黑", Font.PLAIN, 12));
-        plot.getRangeAxis().setLabelFont(new Font("微软雅黑", Font.PLAIN, 12));
-        plot.getDomainAxis().setCategoryLabelPositions(CategoryLabelPositions.UP_45);
-        
-        ChartPanel chartPanel = new ChartPanel(chart);
-        splitPane.setBottomComponent(chartPanel);
-
-        add(splitPane, BorderLayout.CENTER);
     }
 }

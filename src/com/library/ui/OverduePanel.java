@@ -1,79 +1,100 @@
 package com.library.ui;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.border.*;
+import javax.swing.table.*;
 import java.awt.*;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.sql.*;
 
+import static com.library.ui.UIComponentFactory.*;
+
+/**
+ * 逾期未还读者名单统计
+ */
 public class OverduePanel extends JPanel {
-    private DefaultTableModel model;
-    private JTable table;
+
+    private final DefaultTableModel model;
+    private final JTable table;
 
     public OverduePanel() {
-        setLayout(new BorderLayout());
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(0, 12));
+        setOpaque(false);
 
-        JLabel title = new JLabel("⚠️ 逾期未还名单");
-        title.setFont(new Font("微软雅黑", Font.BOLD, 20));
-        title.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
-        add(title, BorderLayout.NORTH);
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
 
-        String[] columns = {"读者姓名", "图书名称", "借阅日期", "应还日期", "逾期天数"};
-        model = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false; 
-            }
+        JLabel label = new JLabel("⚠️ 当前逾期未还名单");
+        label.setFont(FONT_SECTION);
+        label.setForeground(TEXT);
+        top.add(label, BorderLayout.WEST);
+
+        JButton refreshBtn = createButton("刷新数据");
+        refreshBtn.addActionListener(e -> loadData());
+        top.add(refreshBtn, BorderLayout.EAST);
+
+        add(top, BorderLayout.NORTH);
+
+        String[] cols = {"记录ID", "借阅人", "书名", "应还日期", "逾期天数"};
+        model = new DefaultTableModel(new Object[0][0], cols) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         table = new JTable(model);
-        table.setRowHeight(30);
-        JScrollPane scrollPane = new JScrollPane(table);
-        add(scrollPane, BorderLayout.CENTER);
+        styleTable(table);
 
-        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton refreshBtn = UIComponentFactory.createButton("刷新数据");
-        JButton notifyBtn = UIComponentFactory.createButton("发送催还通知");
-        bottomPanel.add(refreshBtn);
-        bottomPanel.add(notifyBtn);
-        add(bottomPanel, BorderLayout.SOUTH);
+        JScrollPane sp = new JScrollPane(table);
+        sp.setBorder(BorderFactory.createEmptyBorder());
+        sp.getViewport().setBackground(CARD);
+
+        RoundedPanel wrap = new RoundedPanel(16, CARD);
+        wrap.setLayout(new BorderLayout());
+        wrap.setBorder(new EmptyBorder(8, 8, 8, 8));
+        wrap.add(sp);
+        add(wrap, BorderLayout.CENTER);
 
         loadData();
+    }
 
-        refreshBtn.addActionListener(e -> loadData());
-        notifyBtn.addActionListener(e -> {
-            if (table.getSelectedRow() == -1) {
-                JOptionPane.showMessageDialog(this, "请先选择一条记录！", "提示", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            String readerName = (String) model.getValueAt(table.getSelectedRow(), 0);
-            JOptionPane.showMessageDialog(this, "已向读者【" + readerName + "】发送催还通知！");
-        });
+    private void styleTable(JTable table) {
+        table.setFont(FONT_BODY);
+        table.setForeground(TEXT);
+        table.setRowHeight(44);
+        table.setShowGrid(false);
+        table.setSelectionBackground(BLUE_BG);
+        table.setFillsViewportHeight(true);
+
+        JTableHeader th = table.getTableHeader();
+        th.setFont(FONT_BOLD);
+        th.setForeground(SUB);
+        th.setBackground(CARD);
+        th.setBorder(new MatteBorder(0, 0, 1, 0, LINE));
+        th.setPreferredSize(new Dimension(0, 36));
     }
 
     private void loadData() {
-        model.setRowCount(0); 
-        String sql = "SELECT reader_name, book_name, borrow_date, due_date, " +
-                     "DATEDIFF(CURRENT_DATE, due_date) AS overdue_days " +
-                     "FROM borrow_records " +
-                     "WHERE return_date IS NULL AND due_date < CURRENT_DATE";
-                     
+        model.setRowCount(0);
+        String sql =
+        	    "SELECT r.record_id, u.username, b.title, r.due_time, " +
+        	    "DATEDIFF(NOW(), r.due_time) AS overdue_days " +
+        	    "FROM borrow_record r " +
+        	    "JOIN `user` u ON r.user_id = u.user_id " +
+        	    "JOIN book b ON r.book_id = b.book_id " +
+        	    "WHERE r.return_time IS NULL AND r.due_time < NOW() " +
+        	    "ORDER BY overdue_days DESC";
         try (Connection conn = com.library.util.DBUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-            
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) {
                 model.addRow(new Object[]{
-                    rs.getString("reader_name"),
-                    rs.getString("book_name"),
-                    rs.getDate("borrow_date"),
-                    rs.getDate("due_date"),
-                    rs.getInt("overdue_days")
+                    rs.getInt("record_id"),
+                    rs.getString("username"),
+                    rs.getString("title"),
+                    rs.getTimestamp("due_time"),
+                    rs.getInt("overdue_days") + " 天"
                 });
             }
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "查询失败：" + e.getMessage());
+        } catch (SQLException e) {
+            model.addRow(new Object[]{"-", "暂无逾期数据或缺少表", "-", "-", "-"});
         }
     }
 }

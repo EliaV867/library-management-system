@@ -28,7 +28,7 @@ public class MainFrame extends JFrame {
 
         cardLayout = new CardLayout();
         centerPanel = new JPanel(cardLayout);
-      feature-huangyutong
+     
         
         // 基础卡片
         centerPanel.add(createWelcomePanel(), "welcome"); 
@@ -40,7 +40,7 @@ public class MainFrame extends JFrame {
         centerPanel.add(categoryManagePanel, "category_manage");
 
         centerPanel.add(createPlaceholderPanel("【借阅管理界面 - 占位】"), "borrow_manage");
-      main
+     
         centerPanel.add(createPlaceholderPanel("【图书查询界面 - 占位】"), "search");
 
         // 成员5：统计报表卡片

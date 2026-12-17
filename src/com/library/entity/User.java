@@ -1,5 +1,5 @@
 package com.library.entity;
-
+//实体类
 public class User {
     private int userId;
     private String username;

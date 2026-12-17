@@ -28,10 +28,9 @@ public class MainFrame extends JFrame {
 
         cardLayout = new CardLayout();
         centerPanel = new JPanel(cardLayout);
-     
-        
+
         // 基础卡片
-        centerPanel.add(createWelcomePanel(), "welcome"); 
+        centerPanel.add(createWelcomePanel(), "welcome");
 
         // ⭐️ 成员2写的卡片：图书信息管理 + 分类管理
         BookManagePanel bookManagePanel = new BookManagePanel();
@@ -40,7 +39,6 @@ public class MainFrame extends JFrame {
         centerPanel.add(categoryManagePanel, "category_manage");
 
         centerPanel.add(createPlaceholderPanel("【借阅管理界面 - 占位】"), "borrow_manage");
-     
         centerPanel.add(createPlaceholderPanel("【图书查询界面 - 占位】"), "search");
 
         // 成员5：统计报表卡片

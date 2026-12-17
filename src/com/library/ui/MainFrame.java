@@ -16,6 +16,8 @@ public class MainFrame extends JFrame {
     private ReaderManagePanel readerManagePanel;
     private BorrowManagePanel borrowManagePanel;
     private MyBorrowPanel myBorrowPanel;
+    private ReturnPanel returnPanel;
+    private FinePanel finePanel;
 
     public MainFrame(String role, String username) {
         this.role = role;
@@ -32,14 +34,16 @@ public class MainFrame extends JFrame {
         // 基础卡片
         centerPanel.add(createWelcomePanel(), "welcome");
 
-        // ⭐️ 成员2写的卡片：图书信息管理 + 分类管理
+        // 成员2：图书信息管理 + 分类管理
         BookManagePanel bookManagePanel = new BookManagePanel();
         CategoryManagePanel categoryManagePanel = new CategoryManagePanel(bookManagePanel::loadCategories);
         centerPanel.add(bookManagePanel, "book_manage");
         centerPanel.add(categoryManagePanel, "category_manage");
 
         centerPanel.add(createPlaceholderPanel("【借阅管理界面 - 占位】"), "borrow_manage");
-        centerPanel.add(createPlaceholderPanel("【图书查询界面 - 占位】"), "search");
+
+        // 读者端：图书查询（接入成员3/4的 ReaderSelfPanel）
+        centerPanel.add(new ReaderSelfPanel(), "search");
 
         // 成员5：统计报表卡片
         centerPanel.add(new OverduePanel(), "overdue");
@@ -57,6 +61,7 @@ public class MainFrame extends JFrame {
         menuBar.add(systemMenu);
 
         if ("admin".equals(role)) {
+            // ================= 图书管理 =================
             JMenu bookMenu = new JMenu("图书管理");
             JMenuItem bookItem = new JMenuItem("图书列表");
             bookItem.addActionListener(e -> cardLayout.show(centerPanel, "book_manage"));
@@ -68,6 +73,7 @@ public class MainFrame extends JFrame {
 
             menuBar.add(bookMenu);
 
+            // ================= 读者管理 =================
             JMenu readerMenu = new JMenu("读者管理");
             JMenuItem readerItem = new JMenuItem("读者信息管理");
             readerItem.addActionListener(e -> {
@@ -80,6 +86,7 @@ public class MainFrame extends JFrame {
             readerMenu.add(readerItem);
             menuBar.add(readerMenu);
 
+            // ================= 借阅管理 =================
             JMenu borrowMenu = new JMenu("借阅管理");
             JMenuItem borrowItem = new JMenuItem("借阅登记 / 查询");
             borrowItem.addActionListener(e -> {
@@ -91,8 +98,34 @@ public class MainFrame extends JFrame {
                 cardLayout.show(centerPanel, "borrow_manage");
             });
             borrowMenu.add(borrowItem);
+
+            // 新增：图书归还
+            JMenuItem returnItem = new JMenuItem("图书归还");
+            returnItem.addActionListener(e -> {
+                if (returnPanel == null) {
+                    returnPanel = new ReturnPanel();
+                    centerPanel.add(returnPanel, "return");
+                }
+                cardLayout.show(centerPanel, "return");
+            });
+            borrowMenu.add(returnItem);
+
             menuBar.add(borrowMenu);
 
+            // ================= 罚款管理 =================
+            JMenu fineMenu = new JMenu("罚款管理");
+            JMenuItem fineItem = new JMenuItem("罚款记录与缴纳");
+            fineItem.addActionListener(e -> {
+                if (finePanel == null) {
+                    finePanel = new FinePanel();
+                    centerPanel.add(finePanel, "fine");
+                }
+                cardLayout.show(centerPanel, "fine");
+            });
+            fineMenu.add(fineItem);
+            menuBar.add(fineMenu);
+
+            // ================= 统计报表 =================
             JMenu reportMenu = new JMenu("统计报表");
             JMenuItem overdueItem = new JMenuItem("逾期未还名单");
             overdueItem.addActionListener(e -> cardLayout.show(centerPanel, "overdue"));
@@ -103,7 +136,9 @@ public class MainFrame extends JFrame {
             reportMenu.add(top10Item);
 
             menuBar.add(reportMenu);
+
         } else {
+            // ================= 读者端 =================
             JMenu searchMenu = new JMenu("图书查询");
             JMenuItem searchItem = new JMenuItem("去查询");
             searchItem.addActionListener(e -> cardLayout.show(centerPanel, "search"));

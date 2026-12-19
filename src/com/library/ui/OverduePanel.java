@@ -8,9 +8,6 @@ import java.sql.*;
 
 import static com.library.ui.UIComponentFactory.*;
 
-/**
- * 逾期未还读者名单统计
- */
 public class OverduePanel extends JPanel {
 
     private final DefaultTableModel model;
@@ -73,27 +70,29 @@ public class OverduePanel extends JPanel {
     private void loadData() {
         model.setRowCount(0);
         String sql =
-        	    "SELECT r.record_id, u.username, b.title, r.due_time, " +
-        	    "DATEDIFF(NOW(), r.due_time) AS overdue_days " +
-        	    "FROM borrow_record r " +
-        	    "JOIN `user` u ON r.user_id = u.user_id " +
-        	    "JOIN book b ON r.book_id = b.book_id " +
-        	    "WHERE r.return_time IS NULL AND r.due_time < NOW() " +
-        	    "ORDER BY overdue_days DESC";
+            "SELECT br.borrow_id, rd.name, b.title, br.due_date, " +
+            "DATEDIFF(CURRENT_DATE, br.due_date) AS overdue_days " +
+            "FROM borrow_record br " +
+            "JOIN reader rd ON br.reader_id = rd.reader_id " +
+            "JOIN book b ON br.book_id = b.book_id " +
+            "WHERE br.return_date IS NULL AND br.due_date < CURRENT_DATE " +
+            "ORDER BY overdue_days DESC";
+
         try (Connection conn = com.library.util.DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
                 model.addRow(new Object[]{
-                    rs.getInt("record_id"),
-                    rs.getString("username"),
+                    rs.getInt("borrow_id"),
+                    rs.getString("name"),
                     rs.getString("title"),
-                    rs.getTimestamp("due_time"),
+                    rs.getDate("due_date"),
                     rs.getInt("overdue_days") + " 天"
                 });
             }
         } catch (SQLException e) {
+            e.printStackTrace();
             model.addRow(new Object[]{"-", "暂无逾期数据或缺少表", "-", "-", "-"});
         }
     }

@@ -78,7 +78,7 @@ public class Top10Panel extends JPanel {
     private void loadData() {
         model.setRowCount(0);
         String sql =
-            "SELECT b.title, b.author, COUNT(r.record_id) AS cnt " +
+            "SELECT b.title, b.author, COUNT(r.borrow_id) AS cnt " +
             "FROM borrow_record r JOIN book b ON r.book_id = b.book_id " +
             "GROUP BY b.book_id, b.title, b.author " +
             "ORDER BY cnt DESC LIMIT 10";
@@ -97,7 +97,7 @@ public class Top10Panel extends JPanel {
                 });
             }
         } catch (SQLException e) {
-            // 如果缺少 borrow_record 表，给出友好提示
+            e.printStackTrace();
             model.addRow(new Object[]{"-", "暂无借阅统计数据（请确认 borrow_record 表）", "-", "-"});
         }
     }

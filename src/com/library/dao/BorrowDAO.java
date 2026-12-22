@@ -14,7 +14,7 @@ public class BorrowDAO {
 
     // 根据借阅id查询一条借阅记录
     public Borrow getBorrowById(Integer borrowId) throws SQLException {
-        String sql = "select * from borrow where borrow_id = ?";
+        String sql = "select * from borrow_record where borrow_id = ?";
         Connection conn = null;
         PreparedStatement pstmt = null;
         ResultSet rs = null;
@@ -44,7 +44,7 @@ public class BorrowDAO {
 
     // 更新归还日期
     public void updateReturnDate(Integer borrowId, LocalDate returnDate) throws SQLException {
-        String sql = "update borrow set return_date = ? where borrow_id = ?";
+        String sql = "update borrow_record set return_date = ? where borrow_id = ?";
         Connection conn = null;
         PreparedStatement pstmt = null;
         try {
